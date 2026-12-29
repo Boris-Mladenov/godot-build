@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install SCons
-        run: pip install scons
+      - name: Install SCons and zstandard
+        run: python -m pip install --upgrade scons zstandard
 
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1

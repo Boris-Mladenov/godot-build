@@ -7,7 +7,7 @@ jobs:
   build-windows-release:
     runs-on: windows-latest
     steps:
-      - name: Checkout Godot 4.8-stable
+      - name: Checkout Godot source
         uses: actions/checkout@v4
         with:
           repository: godotengine/godot
@@ -22,14 +22,13 @@ jobs:
       - name: Install SCons
         run: pip install scons
 
-      - name: Setup MSVC
-        uses: microsoft/setup-msbuild@v2
+      - name: Setup MSVC Developer Command Prompt
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
 
-      - name: Compile smaller Windows release template
-        shell: cmd
-        run: |
-          call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-          scons platform=windows target=template_release production=yes optimize=size lto=full -j%NUMBER_OF_PROCESSORS%
+      - name: Compile Windows release template
+        run: scons platform=windows target=template_release production=yes optimize=size lto=thin -j%NUMBER_OF_PROCESSORS%
 
       - name: Upload template artifact
         uses: actions/upload-artifact@v4

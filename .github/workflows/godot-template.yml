@@ -1,0 +1,38 @@
+name: Build Godot 4.8 Windows Release Template
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Godot 4.8-stable
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: 4.8-stable
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install SCons
+        run: pip install scons
+
+      - name: Setup MSVC
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Compile smaller Windows release template
+        shell: cmd
+        run: |
+          call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+          scons platform=windows target=template_release production=yes optimize=size lto=full -j%NUMBER_OF_PROCESSORS%
+
+      - name: Upload template artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-4.8-windows-release-size
+          path: bin/godot.windows.template_release.x86_64.exe

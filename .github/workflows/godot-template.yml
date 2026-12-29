@@ -27,15 +27,16 @@ jobs:
         with:
           arch: x64
 
-      - name: Install AccessKit and Direct3D 12 SDK dependencies
+      - name: Install Windows SDK dependencies
         shell: cmd
         run: |
           python misc\scripts\install_accesskit.py
           python misc\scripts\install_d3d12_sdk_windows.py
+          python misc\scripts\install_angle.py
 
       - name: Compile Windows release template
         shell: cmd
-        run: scons platform=windows target=template_release production=yes optimize=size lto=thin -j%NUMBER_OF_PROCESSORS%
+        run: scons platform=windows target=template_release production=yes optimize=size lto=full -j%NUMBER_OF_PROCESSORS%
 
       - name: List bin output
         shell: cmd

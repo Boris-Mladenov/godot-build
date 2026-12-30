@@ -41,7 +41,7 @@ jobs:
       - name: Build Windows Release Template
         working-directory: godot-src
         run: |
-          scons platform=windows target=template_release arch=x86_64 optimize=size lto=full debug_symbols=no build_profile=custom.gdbuild -j4
+          scons platform=windows target=template_release arch=x86_64 optimize=size lto=full debug_symbols=no accesskit=no d3d12=no build_profile=custom.gdbuild -j4
 
       - name: Print built executable size
         shell: pwsh

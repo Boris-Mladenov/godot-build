@@ -83,12 +83,17 @@ jobs:
           '@ | Set-Content "godot-src/custom.py"
           }
 
-      - name: Setup MSVC
-        uses: ilamperti/setup-msvc@v1
-
-      - name: Install Godot Windows SDK dependencies & build template
+      - name: Locate MSVC & build template
         shell: cmd
         run: |
+          set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+          if not exist "%VSWHERE%" set "VSWHERE=%ProgramFiles%\Microsoft Visual Studio\Installer\vswhere.exe"
+          for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
+          if "%VSINSTALL%"=="" (
+            echo ERROR: MSVC x64 build tools not found.
+            exit /b 1
+          )
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           cd godot-src
           python misc\scripts\install_d3d12_sdk_windows.py
           scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size lto=full debug_symbols=no d3d12=yes accesskit=no -j %NUMBER_OF_PROCESSORS%

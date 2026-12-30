@@ -1,4 +1,4 @@
-name: Build Godot 4.8 Ultra-Slim Template
+name: Build Godot 4.8 Safe Custom Template
 
 on:
   workflow_dispatch:
@@ -11,10 +11,6 @@ on:
         description: "Release flavor"
         required: true
         default: "stable"
-      use_upx:
-        description: "Pack output .exe with UPX (may trigger AV warnings)"
-        required: true
-        default: "false"
 
 permissions:
   contents: write
@@ -47,42 +43,39 @@ jobs:
           $srcDir = Get-ChildItem -Directory | Where-Object { $_.Name -like "godot-*" } | Select-Object -First 1
           Move-Item $srcDir.FullName "godot-src"
 
-      - name: Place custom.py & optional build profile
+      - name: Place UI-safe custom.py
         shell: pwsh
         run: |
-          if (Test-Path "game/custom.gdbuild") {
-            Copy-Item "game/custom.gdbuild" "godot-src/custom.gdbuild" -Force
-          }
           if (Test-Path "game/custom.py") {
             Copy-Item "game/custom.py" "godot-src/custom.py" -Force
           } else {
             @'
           production = "yes"
-          optimize = "size_extra"
+          optimize = "size"
           disable_3d = "no"
-          disable_advanced_gui = "yes"
+          disable_advanced_gui = "no"
           deprecated = "no"
-          use_llvm = "no"
           lto = "full"
           debug_symbols = "no"
-          minizip = "no"
-          brotli = "no"
           accesskit = "no"
-          text_server_adv = "no"
+          text_server_adv = "yes"
           text_server_fb = "yes"
-          openxr = "no"
           vulkan = "yes"
           d3d12 = "no"
           opengl3 = "no"
 
-          module_bmp_enabled = "no"
+          # Keep scripting, fonts, and common 2D textures working
+          module_gdscript_enabled = "yes"
+          module_jpg_enabled = "yes"
+          module_webp_enabled = "yes"
+
+          # Trim modules that are usually safe for single-player voxel builds
           module_bullet_enabled = "no"
           module_camera_enabled = "no"
           module_csg_enabled = "no"
           module_dds_enabled = "no"
           module_enet_enabled = "no"
           module_fbx_enabled = "no"
-          module_gdscript_enabled = "yes"
           module_gltf_enabled = "no"
           module_gridmap_enabled = "no"
           module_hdr_enabled = "no"
@@ -96,24 +89,19 @@ jobs:
           module_mono_enabled = "no"
           module_multiplayer_enabled = "no"
           module_navigation_enabled = "no"
-          module_noise_enabled = "no"
-          module_ogg_enabled = "no"
           module_openxr_enabled = "no"
           module_raycast_enabled = "no"
-          module_regex_enabled = "no"
           module_tga_enabled = "no"
           module_theora_enabled = "no"
           module_upnp_enabled = "no"
           module_vhacd_enabled = "no"
-          module_vorbis_enabled = "no"
           module_webrtc_enabled = "no"
           module_websocket_enabled = "no"
           module_webxr_enabled = "no"
-          module_zip_enabled = "no"
           '@ | Set-Content "godot-src/custom.py"
           }
 
-      - name: Locate MSVC & build ultra-slim template
+      - name: Locate MSVC & build template
         shell: cmd
         run: |
           set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -125,29 +113,13 @@ jobs:
           )
           call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           cd godot-src
-          set "PROFILE_ARG="
-          if exist "custom.gdbuild" set "PROFILE_ARG=build_profile=custom.gdbuild"
-          scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size_extra lto=full debug_symbols=no d3d12=no vulkan=yes accesskit=no %PROFILE_ARG% -j %NUMBER_OF_PROCESSORS%
+          scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size lto=full debug_symbols=no d3d12=no vulkan=yes accesskit=no -j %NUMBER_OF_PROCESSORS%
           powershell -Command "Get-Item 'bin\godot.windows.template_release.x86_64.exe' | Select-Object Name, @{Name='MB';Expression={[math]::Round($_.Length/1MB,2)}}"
-
-      - name: Optional UPX pack
-        if: inputs.use_upx == 'true'
-        shell: pwsh
-        run: |
-          winget install --id UPX.UPX -e --silent --accept-package-agreements --accept-source-agreements
-          $upx = Get-Command upx -ErrorAction SilentlyContinue
-          if (-not $upx) {
-            $upx = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "upx.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          }
-          if ($upx) {
-            & ($upx.Source ?? $upx.FullName) --best --lzma "godot-src/bin/godot.windows.template_release.x86_64.exe"
-            Get-Item "godot-src/bin/godot.windows.template_release.x86_64.exe" | Select-Object Name, @{Name='MB';Expression={[math]::Round($_.Length/1MB,2)}}
-          }
 
       - name: Upload template artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-4.8-win64-ultraslim-template
+          name: godot-4.8-win64-safe-template
           path: godot-src/bin/godot.windows.template_release.x86_64.exe
 
       - name: Publish to GitHub Release (on tag push)

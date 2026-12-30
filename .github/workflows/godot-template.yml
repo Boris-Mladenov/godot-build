@@ -1,4 +1,4 @@
-name: Build Godot 4.8 Windows Release Template
+name: Build Godot 4.8 Windows Release Template (Under 40MB Push)
 
 on:
   workflow_dispatch:
@@ -34,12 +34,13 @@ jobs:
           python misc\scripts\install_d3d12_sdk_windows.py
           python misc\scripts\install_angle.py
 
-      - name: Compile slim Windows release template
+      - name: Compile Under-40MB Attempt Windows release template
         shell: cmd
         run: >
           scons platform=windows target=template_release production=yes
           optimize=size lto=none debug_symbols=no deprecated=no
           disable_3d=yes
+          disable_advanced_gui=yes
           module_text_server_adv_enabled=no
           module_gltf_enabled=no
           module_fbx_enabled=no
@@ -55,10 +56,14 @@ jobs:
           module_websocket_enabled=no
           module_camera_enabled=no
           module_theora_enabled=no
+          module_noise_enabled=no
+          module_svg_enabled=no
+          module_tga_enabled=no
+          module_hdr_enabled=no
           -j%NUMBER_OF_PROCESSORS%
 
       - name: Upload template artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-4.8-windows-release-slim
+          name: godot-4.8-windows-release-under40
           path: bin\*.exe

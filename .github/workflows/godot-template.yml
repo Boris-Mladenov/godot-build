@@ -57,6 +57,7 @@ jobs:
           d3d12 = "yes"
           vulkan = "yes"
           opengl3 = "no"
+          accesskit = "no"
           module_bullet_enabled = "no"
           module_camera_enabled = "no"
           module_csg_enabled = "no"
@@ -82,12 +83,15 @@ jobs:
           '@ | Set-Content "godot-src/custom.py"
           }
 
-      - name: Setup MSVC developer environment & build template
+      - name: Setup MSVC
+        uses: ilamperti/setup-msvc@v1
+
+      - name: Install Godot Windows SDK dependencies & build template
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
           cd godot-src
-          scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size lto=full debug_symbols=no d3d12=yes -j %NUMBER_OF_PROCESSORS%
+          python misc\scripts\install_d3d12_sdk_windows.py
+          scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size lto=full debug_symbols=no d3d12=yes accesskit=no -j %NUMBER_OF_PROCESSORS%
 
       - name: Upload template artifact
         uses: actions/upload-artifact@v4

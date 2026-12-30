@@ -1,4 +1,4 @@
-name: Build Godot 4.8 Micro 3D Template
+name: Build Godot 4.8 Ultra-Slim Template
 
 on:
   workflow_dispatch:
@@ -11,6 +11,10 @@ on:
         description: "Release flavor"
         required: true
         default: "stable"
+      use_upx:
+        description: "Pack output .exe with UPX (may trigger AV warnings)"
+        required: true
+        default: "false"
 
 permissions:
   contents: write
@@ -54,7 +58,7 @@ jobs:
           } else {
             @'
           production = "yes"
-          optimize = "size"
+          optimize = "size_extra"
           disable_3d = "no"
           disable_advanced_gui = "yes"
           deprecated = "no"
@@ -109,7 +113,7 @@ jobs:
           '@ | Set-Content "godot-src/custom.py"
           }
 
-      - name: Locate MSVC & build micro template
+      - name: Locate MSVC & build ultra-slim template
         shell: cmd
         run: |
           set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -123,13 +127,27 @@ jobs:
           cd godot-src
           set "PROFILE_ARG="
           if exist "custom.gdbuild" set "PROFILE_ARG=build_profile=custom.gdbuild"
-          scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size lto=full debug_symbols=no d3d12=no vulkan=yes accesskit=no %PROFILE_ARG% -j %NUMBER_OF_PROCESSORS%
+          scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size_extra lto=full debug_symbols=no d3d12=no vulkan=yes accesskit=no %PROFILE_ARG% -j %NUMBER_OF_PROCESSORS%
           powershell -Command "Get-Item 'bin\godot.windows.template_release.x86_64.exe' | Select-Object Name, @{Name='MB';Expression={[math]::Round($_.Length/1MB,2)}}"
+
+      - name: Optional UPX pack
+        if: inputs.use_upx == 'true'
+        shell: pwsh
+        run: |
+          winget install --id UPX.UPX -e --silent --accept-package-agreements --accept-source-agreements
+          $upx = Get-Command upx -ErrorAction SilentlyContinue
+          if (-not $upx) {
+            $upx = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "upx.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          if ($upx) {
+            & ($upx.Source ?? $upx.FullName) --best --lzma "godot-src/bin/godot.windows.template_release.x86_64.exe"
+            Get-Item "godot-src/bin/godot.windows.template_release.x86_64.exe" | Select-Object Name, @{Name='MB';Expression={[math]::Round($_.Length/1MB,2)}}
+          }
 
       - name: Upload template artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-4.8-win64-micro-template
+          name: godot-4.8-win64-ultraslim-template
           path: godot-src/bin/godot.windows.template_release.x86_64.exe
 
       - name: Publish to GitHub Release (on tag push)

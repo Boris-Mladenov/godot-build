@@ -1,4 +1,4 @@
-name: Build Godot 4.8 Custom Template
+name: Build Godot 4.8 Slim Custom Template
 
 on:
   workflow_dispatch:
@@ -43,7 +43,7 @@ jobs:
           $srcDir = Get-ChildItem -Directory | Where-Object { $_.Name -like "godot-*" } | Select-Object -First 1
           Move-Item $srcDir.FullName "godot-src"
 
-      - name: Place custom.py
+      - name: Place aggressive custom.py
         shell: pwsh
         run: |
           if (Test-Path "game/custom.py") {
@@ -54,36 +54,59 @@ jobs:
           optimize = "size"
           disable_3d = "no"
           deprecated = "no"
-          d3d12 = "yes"
-          vulkan = "yes"
-          opengl3 = "no"
+          use_llvm = "no"
+          lto = "full"
+          debug_symbols = "no"
+          minizip = "no"
+          brotli = "no"
           accesskit = "no"
+          text_server_adv = "no"
+          text_server_fb = "yes"
+          openxr = "no"
+          vulkan = "yes"
+          d3d12 = "yes"
+          opengl3 = "no"
+
+          # Core / media / networking modules trimmed for single-player voxel builds
+          module_bmp_enabled = "no"
           module_bullet_enabled = "no"
           module_camera_enabled = "no"
           module_csg_enabled = "no"
           module_dds_enabled = "no"
           module_enet_enabled = "no"
           module_fbx_enabled = "no"
+          module_gdscript_enabled = "yes"
           module_gltf_enabled = "no"
           module_gridmap_enabled = "no"
           module_hdr_enabled = "no"
           module_jsonrpc_enabled = "no"
+          module_ktx_enabled = "no"
           module_lightmapper_rd_enabled = "no"
+          module_mbedtls_enabled = "no"
+          module_meshoptimizer_enabled = "no"
           module_minimp3_enabled = "no"
           module_mobile_vr_enabled = "no"
           module_mono_enabled = "no"
+          module_multiplayer_enabled = "no"
           module_navigation_enabled = "no"
+          module_noise_enabled = "no"
+          module_ogg_enabled = "no"
           module_openxr_enabled = "no"
           module_raycast_enabled = "no"
+          module_regex_enabled = "no"
           module_tga_enabled = "no"
+          module_theora_enabled = "no"
           module_upnp_enabled = "no"
-          module_webxr_enabled = "no"
+          module_vhacd_enabled = "no"
+          module_vorbis_enabled = "no"
           module_webrtc_enabled = "no"
           module_websocket_enabled = "no"
+          module_webxr_enabled = "no"
+          module_zip_enabled = "no"
           '@ | Set-Content "godot-src/custom.py"
           }
 
-      - name: Locate MSVC & build template
+      - name: Locate MSVC & build slim template
         shell: cmd
         run: |
           set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -97,11 +120,12 @@ jobs:
           cd godot-src
           python misc\scripts\install_d3d12_sdk_windows.py
           scons platform=windows target=template_release arch=x86_64 tools=no production=yes optimize=size lto=full debug_symbols=no d3d12=yes accesskit=no -j %NUMBER_OF_PROCESSORS%
+          powershell -Command "Get-Item 'bin\godot.windows.template_release.x86_64.exe' | Select-Object Name, @{Name='MB';Expression={[math]::Round($_.Length/1MB,2)}}"
 
       - name: Upload template artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-4.8-win64-custom-template
+          name: godot-4.8-win64-slim-template
           path: godot-src/bin/godot.windows.template_release.x86_64.exe
 
       - name: Publish to GitHub Release (on tag push)
